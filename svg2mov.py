@@ -14,19 +14,34 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import tkinter as tk
 from pathlib import Path
+from tkinter import filedialog
 
 from playwright.sync_api import sync_playwright
 
 
 # === 설정 (필요에 따라 수정) =========================================
-INPUT_SVG = "input.svg"   # 변환할 SVG 파일 경로
 OUTPUT_PATH = "out.mov"   # 결과 영상 경로
 FRAMERATE = 30            # fps
 DURATION = 4              # 총 길이(초)
 WIDTH = 1280              # 뷰포트 가로(px)
 HEIGHT = 800              # 뷰포트 세로(px)
 # =====================================================================
+
+
+def pick_svg_file() -> Path:
+    root = tk.Tk()
+    root.withdraw()
+    root.attributes("-topmost", True)
+    selected = filedialog.askopenfilename(
+        title="변환할 SVG 파일을 선택하세요",
+        filetypes=[("SVG files", "*.svg"), ("All files", "*.*")],
+    )
+    root.destroy()
+    if not selected:
+        sys.exit("취소되었습니다.")
+    return Path(selected).resolve()
 
 
 HTML_TEMPLATE = """<!DOCTYPE html>
@@ -113,9 +128,10 @@ def main() -> None:
     if shutil.which("ffmpeg") is None:
         sys.exit("ffmpeg를 PATH에서 찾을 수 없습니다. 먼저 ffmpeg를 설치하세요.")
 
-    svg_path = Path(INPUT_SVG).resolve()
+    svg_path = pick_svg_file()
     if not svg_path.is_file():
         sys.exit(f"SVG 파일을 찾을 수 없습니다: {svg_path}")
+    print(f"입력 파일: {svg_path}")
 
     svg_markup = svg_path.read_text(encoding="utf-8")
     total_frames = FRAMERATE * DURATION
